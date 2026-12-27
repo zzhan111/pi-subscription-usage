@@ -28,7 +28,7 @@
 ## 安装
 
 ```bash
-pi install npm:pi-subscription-usage
+pi install git:github.com/zzhan111/pi-subscription-usage
 ```
 
 然后 `/reload`（或重启 pi），运行 `/ai-usage`。

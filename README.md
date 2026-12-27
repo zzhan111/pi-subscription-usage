@@ -28,7 +28,7 @@ It never sends a model request, never changes your model, and never logs you in 
 ## Install
 
 ```bash
-pi install npm:pi-subscription-usage
+pi install git:github.com/zzhan111/pi-subscription-usage
 ```
 
 Then `/reload` (or restart pi) and run `/ai-usage`.
