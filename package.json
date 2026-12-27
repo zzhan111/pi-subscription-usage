@@ -1,0 +1,49 @@
+{
+  "name": "pi-subscription-usage",
+  "version": "0.1.0",
+  "description": "One full-screen panel in pi for your AI subscription quotas: Cursor, ChatGPT Codex, ChatGPT plans, several Claude Code accounts, OpenRouter and DeepSeek. Read-only.",
+  "type": "module",
+  "keywords": [
+    "pi-package",
+    "pi",
+    "pi-coding-agent",
+    "extension",
+    "usage",
+    "quota",
+    "claude-code",
+    "codex",
+    "cursor",
+    "openrouter",
+    "deepseek"
+  ],
+  "pi": {
+    "extensions": [
+      "./extensions/ai-usage/index.ts"
+    ]
+  },
+  "files": [
+    "extensions",
+    "docs",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --experimental-vm-modules --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-timeout=180000 test/run.test.mjs"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
+  },
+  "engines": {
+    "node": ">=22.19"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zzhan111/pi-subscription-usage.git"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.5.0"
+  }
+}
