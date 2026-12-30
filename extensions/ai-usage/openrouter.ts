@@ -47,7 +47,7 @@ export async function queryUsage(key: string): Promise<OpenRouterUsage> {
 }
 
 export function openrouterView(usage: OpenRouterUsage): UsageSourceView {
-	const usd = (value: number) => `$${value.toFixed(4)}`;
+	const usd = (value: number) => `${value < 0 ? "-" : ""}$${Math.abs(value).toFixed(4)}`;
 	return {
 		id: "openrouter", label: "OpenRouter", detail: "USD",
 		metrics: [
