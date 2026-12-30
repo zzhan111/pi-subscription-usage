@@ -3,12 +3,16 @@ import { plainText, type Metric, type UsageSourceView } from "../usage-panel/pan
 
 const BALANCE_URL = "https://api.deepseek.com/user/balance";
 
-export type DeepseekBalance = {
-	isAvailable: boolean;
+type CurrencyBalance = {
 	currency: string;
 	total?: number;
 	granted?: number;
 	toppedUp?: number;
+};
+
+export type DeepseekBalance = CurrencyBalance & {
+	isAvailable: boolean;
+	additional?: CurrencyBalance[];
 };
 
 const record = (value: unknown): value is Record<string, unknown> =>
@@ -24,27 +28,39 @@ export function parseDeepseekBalance(data: unknown): DeepseekBalance {
 	if (!record(data) || typeof data.is_available !== "boolean" || !Array.isArray(data.balance_infos) || !data.balance_infos.length) {
 		throw new Error("DeepSeek 余额接口响应格式已变化");
 	}
-	const balance = data.balance_infos[0];
-	if (!record(balance) || typeof balance.currency !== "string" || !plainText(balance.currency).trim()) {
-		throw new Error("DeepSeek 余额接口响应格式已变化");
+	const balances: CurrencyBalance[] = [];
+	for (const entry of data.balance_infos) {
+		if (!record(entry) || typeof entry.currency !== "string") continue;
+		const currency = plainText(entry.currency).trim();
+		if (!currency) continue;
+		balances.push({
+			currency,
+			total: amount(entry.total_balance),
+			granted: amount(entry.granted_balance),
+			toppedUp: amount(entry.topped_up_balance),
+		});
 	}
-	return {
-		isAvailable: data.is_available,
-		currency: plainText(balance.currency),
-		total: amount(balance.total_balance),
-		granted: amount(balance.granted_balance),
-		toppedUp: amount(balance.topped_up_balance),
-	};
+	const [first, ...additional] = balances;
+	if (!first) throw new Error("DeepSeek 余额接口响应格式已变化");
+	return { isAvailable: data.is_available, ...first, ...(additional.length ? { additional } : {}) };
+}
+
+function currencyMetrics(balance: CurrencyBalance, multiple: boolean): Metric[] {
+	const currency = plainText(balance.currency);
+	const symbol = currency === "CNY" ? "¥" : currency === "USD" ? "$" : currency;
+	const money = (value: number | undefined) => value === undefined ? undefined : `${value < 0 ? "-" : ""}${symbol}${Math.abs(value).toFixed(2)}`;
+	const label = multiple ? `账户余额 (${currency})` : "账户余额";
+	return [
+		{ kind: "stat", label, value: money(balance.total), tone: balance.total !== undefined && balance.total > 0 ? "success" : "warning" },
+		{ kind: "field", label: "赠送余额", value: money(balance.granted) },
+		{ kind: "field", label: "充值余额", value: money(balance.toppedUp) },
+	];
 }
 
 export function deepseekMetrics(balance: DeepseekBalance): Metric[] {
-	const currency = plainText(balance.currency);
-	const symbol = currency === "CNY" ? "¥" : currency === "USD" ? "$" : currency;
-	const money = (value: number | undefined) => value === undefined ? undefined : `${symbol}${value.toFixed(2)}`;
+	const balances = [balance, ...(balance.additional ?? [])];
 	return [
-		{ kind: "stat", label: "账户余额", value: money(balance.total), tone: balance.total !== undefined && balance.total > 0 ? "success" : "warning" },
-		{ kind: "field", label: "赠送余额", value: money(balance.granted) },
-		{ kind: "field", label: "充值余额", value: money(balance.toppedUp) },
+		...balances.flatMap(entry => currencyMetrics(entry, balances.length > 1)),
 		{ kind: "note", tone: "dim", text: "DeepSeek 只提供账户余额，没有公开的用量接口" },
 		...(balance.isAvailable === false ? [{ kind: "note", tone: "error", text: "账户不可用：余额不足或 Key 受限" }] satisfies Metric[] : []),
 	];
